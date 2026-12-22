@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+    <meta name="theme-color" content="#140e0a" />
+    <meta name="description" content="A private 3D diary. Write or speak in English and Telugu." />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="My Diary" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon-192.png" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <title>My Diary · నా డైరీ</title>
+  </head>
+  <body>
+    <div id="app">
+      <div id="stage"></div>
+
+      <header class="topbar">
+        <div class="brand">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4.5c0-.8.7-1.5 1.5-1.5H18a1 1 0 0 1 1 1v15a1 1 0 0 1-1 1H6.5A1.5 1.5 0 0 1 5 18.5z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 3v17" stroke="currentColor" stroke-width="1.6"/><path d="M11.5 8h4.5M11.5 11h3" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>
+          <span data-i18n="appTitle">My Diary</span>
+        </div>
+        <div class="top-actions">
+          <button id="btn-today" class="pill" type="button" hidden data-i18n="today">Today</button>
+          <button id="btn-look" class="icon-btn" type="button">
+            <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+            <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A7.6 7.6 0 0 1 9.4 4.5a7.6 7.6 0 1 0 10.1 10.1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+          </button>
+          <div class="menu-wrap">
+            <button id="btn-menu" class="icon-btn" type="button" aria-haspopup="true" aria-expanded="false" data-i18n-label="menu">
+              <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.7" fill="currentColor"/><circle cx="12" cy="12" r="1.7" fill="currentColor"/><circle cx="18.5" cy="12" r="1.7" fill="currentColor"/></svg>
+            </button>
+            <div id="menu" class="menu glass" role="menu" hidden>
+              <button type="button" role="menuitem" data-act="help" data-i18n="help">Voice commands</button>
+              <button type="button" role="menuitem" data-act="export" data-i18n="export">Download backup</button>
+              <button type="button" role="menuitem" data-act="import" data-i18n="import">Restore from backup</button>
+              <button type="button" role="menuitem" data-act="sound" id="menu-sound">Sound</button>
+              <button type="button" role="menuitem" data-act="close" data-i18n="close">Close the diary</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <p id="hint" class="hint" data-i18n="tapToOpen">Tap the diary to open it</p>
+      <div id="toast" class="toast glass" role="status" aria-live="polite"></div>
+
+      <nav class="dock glass" aria-label="Diary controls">
+        <div class="dock-side dock-left">
+          <button id="btn-prev" class="dock-btn" type="button" data-i18n-label="prevDay">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 5.5 8 12l6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button id="btn-cal" class="dock-btn only-single" type="button" data-i18n-label="calendar">
+            <svg class="i-cal" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M3.5 9.5h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><circle cx="8.5" cy="14" r="1.1" fill="currentColor"/><circle cx="12" cy="14" r="1.1" fill="currentColor"/><circle cx="15.5" cy="14" r="1.1" fill="currentColor"/></svg>
+            <svg class="i-pen" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1.2-4.6L15.8 4.8a2 2 0 0 1 2.9 0l.5.5a2 2 0 0 1 0 2.9L8.6 18.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M14 6.6l3.4 3.4" stroke="currentColor" stroke-width="1.7"/></svg>
+          </button>
+        </div>
+
+        <div class="mic-wrap">
+          <div id="bubble" class="bubble glass" hidden>
+            <span class="bubble-status"></span>
+            <span class="bubble-text"></span>
+          </div>
+          <button id="btn-mic" class="mic" type="button" aria-pressed="false">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="3" width="7" height="12" rx="3.5" fill="currentColor"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+
+        <div class="dock-side dock-right">
+          <div class="lang" role="radiogroup" data-i18n-label="langLabel">
+            <button type="button" role="radio" data-lang="en" lang="en">EN</button>
+            <button type="button" role="radio" data-lang="te" lang="te">తెలుగు</button>
+          </div>
+          <button id="btn-next" class="dock-btn" type="button" data-i18n-label="nextDay">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.5 5.5 16 12l-6.5 6.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+        </div>
+      </nav>
+
+      <div id="flat" class="flat-book" hidden></div>
+
+      <dialog id="help" class="paper-dialog">
+        <h2 data-i18n="helpTitle"></h2>
+        <p data-i18n="helpIntro"></p>
+        <dl id="help-rows"></dl>
+        <p class="help-alt" data-i18n="helpTe"></p>
+        <p class="help-note" data-i18n="helpNote"></p>
+        <form method="dialog"><button class="pill solid" data-i18n="gotIt">Got it</button></form>
+      </dialog>
+
+      <input id="import-file" type="file" accept="application/json,.json" hidden />
+
+      <div id="loader" class="loader">
+        <div class="loader-ink"></div>
+        <p data-i18n="loading">Opening your diary…</p>
+      </div>
+    </div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
