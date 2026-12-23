@@ -1,5 +1,5 @@
 // Offline support: the app shell and its hashed assets are cached after the first visit.
-const CACHE = 'my-diary-v1';
+const CACHE = 'my-diary-__BUILD_ID__'; // stamped per build by vite.config.js
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png'];
 
 self.addEventListener('install', (event) => {

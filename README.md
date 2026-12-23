@@ -18,6 +18,27 @@ Voice typing needs a secure origin (`localhost` or HTTPS). Opening the dev serve
 deploy the `dist/` folder to any static HTTPS host (Netlify, Vercel, GitHub Pages, Firebase Hosting),
 or add `@vitejs/plugin-basic-ssl` to `vite.config.js` for a self-signed local HTTPS server.
 
+## Deployment (automatic)
+
+Every push to `main` is built by GitHub Actions and published to GitHub Pages at
+**https://diary.clicksolvertech.com** (`.github/workflows/deploy.yml`). Pull requests are built
+too, but not deployed, so a broken change shows up as a failed check before it is merged.
+Dependabot opens weekly PRs to keep the actions and npm packages current.
+
+One-time setup:
+
+1. **Turn on Pages:** GitHub repo → *Settings* → *Pages* → *Build and deployment* → Source:
+   **GitHub Actions**.
+2. **DNS** (wherever `clicksolvertech.com` is managed): add a record
+   `CNAME   diary   yaswanthvanama123.github.io`
+3. **Custom domain:** *Settings* → *Pages* → *Custom domain* → `diary.clicksolvertech.com` → Save.
+   When the DNS check passes, tick **Enforce HTTPS** (needed for the microphone on phones).
+4. *Recommended:* verify `clicksolvertech.com` under your GitHub profile → *Settings* → *Pages* →
+   *Verified domains*, so nobody else can claim the subdomain.
+
+Deploys can also be started by hand from the *Actions* tab (**Run workflow**). Each build gives
+the offline cache a new name, so installed copies pick up the new version on their next visit.
+
 ## Features
 
 - **Real-diary feel (Three.js):** leather cover with gold foil, opening animation, pages that
