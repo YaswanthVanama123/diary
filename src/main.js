@@ -60,7 +60,13 @@ async function boot() {
   views.show(state.key, todayKey());
   translateHud();
   onLangChange(() => {
-    voice?.setLang(getLang()); // first: phones only allow (re)starting the mic inside the tap
+    // First: phones only allow (re)starting the mic, or opening the keyboard, inside the tap.
+    if (voice?.listening && !canRecognise(getLang())) {
+      voice.stop();
+      keyboardDictation(getLang());
+    } else {
+      voice?.setLang(getLang());
+    }
     translateHud();
     views.refreshLabels();
     paintBlanks();
@@ -383,7 +389,8 @@ function setupVoice() {
     },
     onError: (code, lang) => {
       if (code === 'lang') {
-        toast(t('voiceLang', t('langNames')[lang] || lang), 7000);
+        voiceUnavailable.add(lang); // next mic tap opens the keyboard instead
+        toast(t('voiceLang', langName(lang), isIOS()), 7500);
         return;
       }
       const msg = { unsupported: 'voiceUnsupported', denied: 'micDenied', network: 'voiceNetwork', tap: 'voiceTap' }[code];
@@ -407,16 +414,49 @@ function undoDictation() {
   views.ink.dispatchEvent(new Event('input', { bubbles: true }));
 }
 
+/* iPhone/iPad browsers all use Apple's speech recognition, which has no Telugu for websites. */
+const isIOS = () =>
+  /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+
+// Languages this browser refused during this visit (e.g. Telugu on some Android phones).
+const voiceUnavailable = new Set();
+const canRecognise = (lang) => !(isIOS() && lang === 'te') && !voiceUnavailable.has(lang);
+const langName = (lang) => t('langNames')[lang] || lang;
+
+/**
+ * Fallback when the browser can't recognise the language: open the keyboard on
+ * the page so the keyboard's own 🎤 dictation can be used. Must run inside the tap,
+ * because phones only show the keyboard for a focus that comes from a tap.
+ */
+function keyboardDictation(lang) {
+  if (scene && !state.open) {
+    openDiary();
+    toast(t('voiceKeyboardClosed', langName(lang)), 6500);
+    return;
+  }
+  showWritingPage();
+  const ink = views.ink;
+  ink.focus({ preventScroll: true });
+  const end = ink.value.length;
+  ink.setSelectionRange(end, end);
+  toast(t('voiceKeyboard', langName(lang), isIOS()), 7000);
+}
+
 async function toggleMic() {
+  if (voice?.listening) {
+    voice.stop();
+    return;
+  }
+  const lang = getLang();
+  if (!canRecognise(lang)) {
+    keyboardDictation(lang);
+    return;
+  }
   if (!voiceSupported()) {
     toast(t('voiceUnsupported'), 5200);
     return;
   }
-  if (voice.listening) {
-    voice.stop();
-    return;
-  }
-  voice.start(getLang());
+  voice.start(lang);
   if (scene && !state.open) await openDiary();
   showWritingPage();
 }

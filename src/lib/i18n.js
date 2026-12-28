@@ -37,7 +37,12 @@ const STRINGS = {
     voiceUnsupported: 'Voice typing needs Chrome, Edge or Safari. You can still type.',
     micDenied: 'Microphone permission was denied. Allow it in the browser settings.',
     voiceNetwork: 'Voice typing needs an internet connection.',
-    voiceLang: (name) => `${name} voice typing isn't available in this browser on this device. On Android use Chrome with the Google app updated, or type instead.`,
+    voiceLang: (name, ios) =>
+      ios
+        ? `iPhone doesn't let websites recognise ${name} speech yet. Tap the page and use the 🎤 on your keyboard instead.`
+        : `This browser can't recognise ${name} speech on this device. Tap the mic again to use your keyboard's 🎤, or on Android use Chrome with the Google app updated.`,
+    voiceKeyboard: (name, ios) => `To speak ${name}, tap the 🎤 on your keyboard. ${ios ? 'iPhone' : 'This browser'} doesn't recognise ${name} speech for websites yet.`,
+    voiceKeyboardClosed: (name) => `Tap the page, then use the 🎤 on your keyboard to speak ${name}.`,
     voiceTap: 'Voice typing paused — tap the mic to keep talking.',
     langNames: { en: 'English', te: 'Telugu' },
     nextPageCorner: 'Turn to next day',
@@ -95,7 +100,12 @@ const STRINGS = {
     voiceUnsupported: 'వాయిస్ టైపింగ్‌కు Chrome, Edge లేదా Safari కావాలి. మీరు టైప్ చేయవచ్చు.',
     micDenied: 'మైక్ అనుమతి ఇవ్వలేదు. బ్రౌజర్ సెట్టింగ్స్‌లో అనుమతించండి.',
     voiceNetwork: 'వాయిస్ టైపింగ్‌కు ఇంటర్నెట్ కావాలి.',
-    voiceLang: (name) => `ఈ పరికరంలో ఈ బ్రౌజర్‌లో ${name} వాయిస్ టైపింగ్ అందుబాటులో లేదు. Android లో Google యాప్ అప్‌డేట్ చేసి Chrome వాడండి, లేదా టైప్ చేయండి.`,
+    voiceLang: (name, ios) =>
+      ios
+        ? `iPhone లో వెబ్‌సైట్లకు ఇంకా ${name} మాటల గుర్తింపు లేదు. పేజీని తాకి, కీబోర్డ్‌లోని 🎤 వాడండి.`
+        : `ఈ బ్రౌజర్ ఈ పరికరంలో ${name} మాటలను గుర్తించలేదు. కీబోర్డ్ 🎤 కోసం మైక్‌ను మళ్ళీ తాకండి, లేదా Android లో Google యాప్ అప్‌డేట్ చేసి Chrome వాడండి.`,
+    voiceKeyboard: (name, ios) => `${name}‌లో మాట్లాడాలంటే కీబోర్డ్‌లోని 🎤 నొక్కండి. ${ios ? 'iPhone' : 'ఈ బ్రౌజర్'} వెబ్‌సైట్లకు ఇంకా ${name} మాటల గుర్తింపు ఇవ్వడం లేదు.`,
+    voiceKeyboardClosed: (name) => `పేజీని తాకి, కీబోర్డ్‌లోని 🎤 తో ${name}‌లో మాట్లాడండి.`,
     voiceTap: 'వాయిస్ టైపింగ్ ఆగింది — కొనసాగించడానికి మైక్ తాకండి.',
     langNames: { en: 'ఇంగ్లీష్', te: 'తెలుగు' },
     nextPageCorner: 'తర్వాతి రోజుకు తిప్పండి',
