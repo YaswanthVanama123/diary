@@ -37,7 +37,9 @@ const STRINGS = {
     voiceUnsupported: 'Voice typing needs Chrome, Edge or Safari. You can still type.',
     micDenied: 'Microphone permission was denied. Allow it in the browser settings.',
     voiceNetwork: 'Voice typing needs an internet connection.',
-    voiceLang: 'This browser cannot recognise this language yet.',
+    voiceLang: (name) => `${name} voice typing isn't available in this browser on this device. On Android use Chrome with the Google app updated, or type instead.`,
+    voiceTap: 'Voice typing paused — tap the mic to keep talking.',
+    langNames: { en: 'English', te: 'Telugu' },
     nextPageCorner: 'Turn to next day',
     prevPageCorner: 'Turn to previous day',
     langLabel: 'Writing language',
@@ -93,7 +95,9 @@ const STRINGS = {
     voiceUnsupported: 'వాయిస్ టైపింగ్‌కు Chrome, Edge లేదా Safari కావాలి. మీరు టైప్ చేయవచ్చు.',
     micDenied: 'మైక్ అనుమతి ఇవ్వలేదు. బ్రౌజర్ సెట్టింగ్స్‌లో అనుమతించండి.',
     voiceNetwork: 'వాయిస్ టైపింగ్‌కు ఇంటర్నెట్ కావాలి.',
-    voiceLang: 'ఈ బ్రౌజర్ ఇంకా ఈ భాషను గుర్తించలేదు.',
+    voiceLang: (name) => `ఈ పరికరంలో ఈ బ్రౌజర్‌లో ${name} వాయిస్ టైపింగ్ అందుబాటులో లేదు. Android లో Google యాప్ అప్‌డేట్ చేసి Chrome వాడండి, లేదా టైప్ చేయండి.`,
+    voiceTap: 'వాయిస్ టైపింగ్ ఆగింది — కొనసాగించడానికి మైక్ తాకండి.',
+    langNames: { en: 'ఇంగ్లీష్', te: 'తెలుగు' },
     nextPageCorner: 'తర్వాతి రోజుకు తిప్పండి',
     prevPageCorner: 'మునుపటి రోజుకు తిప్పండి',
     langLabel: 'రాసే భాష',
@@ -137,7 +141,7 @@ export const QUOTES = {
   ],
 };
 
-let lang = 'en';
+let lang = 'te';
 const listeners = new Set();
 
 export const getLang = () => lang;

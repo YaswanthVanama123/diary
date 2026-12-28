@@ -4,7 +4,7 @@ import { store } from './lib/store.js';
 import { setLang, getLang, t, onLangChange } from './lib/i18n.js';
 import { todayKey, diffDays, isValidKey, fromKey, addDays } from './lib/dates.js';
 import { VoiceInput, voiceSupported, joinDictation } from './lib/speech.js';
-import { playFlip, playThud, setSoundEnabled } from './lib/audio.js';
+import { playFlip, playThud, setSoundEnabled, unlockAudio } from './lib/audio.js';
 import { PageViews } from './pages/pageDom.js';
 import { paintRight, paintLeft, ruleOffset } from './pages/pageCanvas.js';
 import { PAGE, R } from './pages/layout.js';
@@ -37,7 +37,9 @@ const undoStack = [];
 /* ---------------- boot ---------------- */
 
 async function boot() {
-  setLang(store.setting('lang', (navigator.language || '').toLowerCase().startsWith('te') ? 'te' : 'en'));
+  // Telugu by default; a language the user has picked (EN / తెలుగు tab) is remembered.
+  setLang(store.setting('lang', 'te'));
+  translateHud(); // translate the loading screen and controls straight away
   setSoundEnabled(store.setting('sound', true));
   const hash = decodeURIComponent(location.hash.slice(1));
   const deepLink = isValidKey(hash);
@@ -58,9 +60,9 @@ async function boot() {
   views.show(state.key, todayKey());
   translateHud();
   onLangChange(() => {
+    voice?.setLang(getLang()); // first: phones only allow (re)starting the mic inside the tap
     translateHud();
     views.refreshLabels();
-    voice?.setLang(getLang());
     paintBlanks();
   });
 
@@ -265,7 +267,13 @@ async function goTo(key, { thenShowPage = false } = {}) {
     faces[count - 1].front = rightPainter(key, true);
     scene.paint('left', leftPainter(key, true));
   }
-  const turning = scene.turn({ dir, count, faces, onLeafStart: () => playFlip() });
+  const turning = scene.turn({
+    dir,
+    count,
+    faces,
+    // First page at full (soft) volume; extra pages in a riffle a little quieter.
+    onLeafStart: (i, duration) => playFlip({ dir, duration, volume: i === 0 ? 1 : 0.55 }),
+  });
   if (thenShowPage && scene.layout === 'single' && state.side === 'left') {
     // On phones: after picking a date in the calendar, glide back to the writing page.
     state.side = 'right';
@@ -373,8 +381,12 @@ function setupVoice() {
       $('#bubble').hidden = !on;
       setBubble('');
     },
-    onError: (code) => {
-      const msg = { unsupported: 'voiceUnsupported', denied: 'micDenied', network: 'voiceNetwork', lang: 'voiceLang' }[code];
+    onError: (code, lang) => {
+      if (code === 'lang') {
+        toast(t('voiceLang', t('langNames')[lang] || lang), 7000);
+        return;
+      }
+      const msg = { unsupported: 'voiceUnsupported', denied: 'micDenied', network: 'voiceNetwork', tap: 'voiceTap' }[code];
       if (msg) toast(t(msg), 5200);
     },
   });
@@ -576,6 +588,10 @@ function exportBackup() {
 }
 
 function wireKeyboard() {
+  // Phones only allow sound after a user gesture: wake the audio on the first touch or key.
+  const wake = () => unlockAudio();
+  document.addEventListener('pointerdown', wake, { once: true, capture: true });
+  document.addEventListener('keydown', wake, { once: true, capture: true });
   document.addEventListener('keydown', (e) => {
     const target = e.target instanceof Element ? e.target : document.body;
     const typing = target.closest('textarea, input, [contenteditable]');

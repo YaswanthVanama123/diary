@@ -342,7 +342,7 @@ export class DiaryScene {
         (e) => {
           if (!leaf.started) {
             leaf.started = true;
-            onLeafStart?.(i);
+            onLeafStart?.(i, dur);
           }
           leaf.setProgress(dir > 0 ? e : 1 - e, dir);
           leaf.group.position.y = base + lerp((n - i) * 0.0009, (i + 1) * 0.0009, e) + Math.sin(Math.PI * e) * 0.004;

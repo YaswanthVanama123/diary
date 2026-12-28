@@ -48,7 +48,7 @@ the offline cache a new name, so installed copies pick up the new version on the
 - **Write anywhere:** the pages are real HTML text areas laid on the 3D paper, so any keyboard
   works, including Telugu keyboards, spellcheck, copy/paste and screen readers.
 - **Voice typing:** tap the mic and talk. **EN / తెలుగు** switches both the app language and the
-  recognition language (`en-IN` / `te-IN`). Spoken commands:
+  recognition language (`en-IN` / `te-IN`). Telugu is the default; the chosen tab is remembered. Spoken commands:
   - "new line", "new paragraph", "full stop", "comma", "question mark"
   - "delete that", "next page", "previous page", "stop listening"
   - Telugu: "కొత్త లైన్", "కొత్త పేరా", "ఫుల్ స్టాప్", "కామా", "తీసేయ్", "తర్వాతి పేజీ", "ఆపు"

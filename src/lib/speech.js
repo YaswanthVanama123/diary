@@ -95,6 +95,9 @@ export class VoiceInput {
     this.rec = null;
     this.lang = 'en';
     this.quickEnds = 0;
+    this.retries = 0;
+    // Languages that have started successfully at least once in this listening run.
+    this.okLangs = new Set();
   }
 
   get listening() {
@@ -103,12 +106,14 @@ export class VoiceInput {
 
   start(lang = this.lang) {
     if (!Recognition) {
-      this.onError?.('unsupported');
+      this.onError?.('unsupported', lang);
       return;
     }
     this.lang = lang;
     this.want = true;
     this.quickEnds = 0;
+    this.retries = 0;
+    this.okLangs.clear();
     this.onState?.(true);
     this.spawn();
   }
@@ -116,44 +121,92 @@ export class VoiceInput {
   stop() {
     this.want = false;
     this.onInterim?.('');
+    const rec = this.rec;
+    this.rec = null;
     try {
-      this.rec?.stop();
+      rec?.stop();
     } catch {
       /* already stopped */
     }
     this.onState?.(false);
   }
 
-  /** Switch language while listening by restarting the recogniser. */
+  /**
+   * Switch language while listening. Must be called from the user's tap:
+   * mobile browsers only allow starting recognition inside a user gesture,
+   * so the new recogniser is started right now instead of after the old one ends.
+   */
   setLang(lang) {
+    if (lang === this.lang) return;
     this.lang = lang;
-    if (this.want && this.rec) {
-      try {
-        this.rec.abort();
-      } catch {
-        /* restarted in onend */
-      }
+    if (!this.want) return;
+    this.detach(this.rec);
+    this.rec = null;
+    this.onInterim?.('');
+    this.quickEnds = 0;
+    this.retries = 0;
+    this.spawn();
+  }
+
+  /** Silence and abort a recogniser we no longer want events from. */
+  detach(rec) {
+    if (!rec) return;
+    rec.onresult = rec.onerror = rec.onend = rec.onstart = null;
+    try {
+      rec.abort();
+    } catch {
+      /* already ended */
     }
+  }
+
+  /** Work out why the browser refused, instead of always blaming the permission. */
+  async diagnose(error, lang) {
+    if (error === 'language-not-supported') return 'lang';
+    if (error === 'network') return 'network';
+    // It worked moments ago in this language: an automatic restart was refused
+    // because it did not come from a tap (common on phones).
+    if (this.okLangs.has(lang)) return 'tap';
+    let state = 'unknown';
+    try {
+      state = (await navigator.permissions.query({ name: 'microphone' })).state;
+    } catch {
+      /* Permissions API not available (e.g. older Safari) */
+    }
+    if (state === 'denied') return 'denied';
+    // The microphone is allowed (or another language just worked), so the
+    // speech service refused this language on this device.
+    if (state === 'granted' || this.okLangs.size > 0 || error === 'service-not-allowed') return 'lang';
+    return 'denied';
   }
 
   spawn() {
     const rec = new Recognition();
-    rec.lang = SPEECH_LANG[this.lang];
+    const lang = this.lang;
+    rec.lang = SPEECH_LANG[lang];
     rec.continuous = true;
     rec.interimResults = true;
     rec.maxAlternatives = 1;
     const startedAt = performance.now();
+    let done = 0; // final results already handled in this session
+
+    rec.onstart = () => {
+      this.okLangs.add(lang);
+      this.retries = 0;
+    };
 
     rec.onresult = (e) => {
+      // Walk all results and handle each final one exactly once. Some Android
+      // builds report a wrong resultIndex, which would otherwise repeat text.
       let interim = '';
-      for (let i = e.resultIndex; i < e.results.length; i++) {
+      for (let i = done; i < e.results.length; i++) {
         const r = e.results[i];
         const said = r[0].transcript;
-        if (r.isFinal) {
+        if (r.isFinal && i === done) {
+          done = i + 1;
           const parsed = parseTranscript(said);
           if (parsed?.kind === 'command') this.onCommand?.(parsed.name);
           else if (parsed) this.onFinal?.(parsed.text);
-        } else {
+        } else if (!r.isFinal) {
           interim += said;
         }
       }
@@ -162,18 +215,16 @@ export class VoiceInput {
 
     rec.onerror = (e) => {
       if (e.error === 'no-speech' || e.error === 'aborted') return;
-      const map = {
-        'not-allowed': 'denied',
-        'service-not-allowed': 'denied',
-        network: 'network',
-        'language-not-supported': 'lang',
-      };
-      this.onError?.(map[e.error] || e.error);
-      if (map[e.error]) this.stop();
+      const fatal = ['not-allowed', 'service-not-allowed', 'language-not-supported', 'network'].includes(e.error);
+      if (!fatal) return;
+      // Stop synchronously so onend cannot restart, then explain what happened.
+      this.stop();
+      this.diagnose(e.error, lang).then((code) => this.onError?.(code, lang));
     };
 
     rec.onend = () => {
-      if (this.rec === rec) this.rec = null;
+      if (this.rec !== rec) return;
+      this.rec = null;
       if (!this.want) return;
       // Browsers end sessions after silence; keep listening until the user stops.
       this.quickEnds = performance.now() - startedAt < 1000 ? this.quickEnds + 1 : 0;
@@ -188,7 +239,10 @@ export class VoiceInput {
     try {
       rec.start();
     } catch {
-      setTimeout(() => this.want && this.spawn(), 300);
+      // The previous session may still be shutting down: retry briefly.
+      this.rec = null;
+      if (++this.retries <= 3) setTimeout(() => this.want && !this.rec && this.spawn(), 250);
+      else this.stop();
     }
   }
 }
